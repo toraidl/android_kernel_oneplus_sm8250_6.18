@@ -66,3 +66,21 @@ if [ -x "$RP" ] && grep -q "androidboot.verifiedbootstate=orange" /proc/cmdline 
     log -t "$LOGTAG" "fp cali bootstrap done: cali=$(getprop vendor.fingerprint.cali) vbmeta=$(getprop ro.boot.vbmeta.device_state)"
   fi
 fi
+
+# Keep msm-adreno-tz and kgsl-busmon at balanced 6.18 defaults after vendor
+# post-boot completes (5.15 tuned mode writes mod_percent=200 and
+# sampling_interval=10000).
+if [ -f /vendor/etc/init/init.sm8250-sched.rc ]; then
+  pb_wait=0
+  while [ "$pb_wait" -lt 30 ]; do
+    [ "$(getprop vendor.post_boot.parsed)" = "1" ] && break
+    pb_wait=$((pb_wait + 1))
+    sleep 1
+  done
+fi
+if [ -w /sys/class/kgsl/kgsl-3d0/devfreq/mod_percent ]; then
+  echo 100 > /sys/class/kgsl/kgsl-3d0/devfreq/mod_percent 2>/dev/null || true
+fi
+if [ -w /sys/class/devfreq/kgsl-busmon/sampling_interval ]; then
+  echo 50000 > /sys/class/devfreq/kgsl-busmon/sampling_interval 2>/dev/null || true
+fi
