@@ -23,14 +23,17 @@ Commands:
                 Options: --single-dtb (embed only OPLUS_TARGET DTB)
   image         Incremental arm64 Image rebuild reusing existing KERNEL_OUT/.config
                 (enforces rustavailable and pre/post CONFIG_RUST + CONFIG_ASHMEM gates)
-  modules       Build out-of-tree modules under modules/ against KDIR
-  pack-boot     Pack Boot v2 image from stock boot.img + built Image
-  package-dlkm  Build 6.18.*-gated DLKM auto-loader zip bundle
-  help          Show this message
+  modules           Build out-of-tree modules under modules/ against KDIR
+  pack-boot         Pack Boot v2 image from stock boot.img + built Image
+  build-vendor-dlkm Build ext4 vendor_dlkm image containing 6.18 DLKM modules
+  pack-ak3          Pack & verify unified multi-device AnyKernel3 zip (with KSU LKM)
+  package-dlkm      Build 6.18.*-gated DLKM auto-loader zip bundle
+  help              Show this message
 
 Environment overrides:
   OPLUS_TARGET, BUILD_MODE (fast|release), KERNEL_OUT, KDIR, MODULES_OUT,
-  JOBS, CLANG_PATH, RUST_BIN_DIR, BINDGEN, LIBCLANG_PATH
+  JOBS, CLANG_PATH, RUST_BIN_DIR, BINDGEN, LIBCLANG_PATH,
+  AK3_TEMPLATE, KSU_LKM_DIR, KSUINIT, MAGISKBOOT
 USAGE
 }
 
@@ -267,6 +270,14 @@ cmd_pack_boot() {
   python3 -B "$ROOT_DIR/tools/sm8250/pack_boot.py" --target "$OPLUS_TARGET" "$@"
 }
 
+cmd_build_vendor_dlkm() {
+  python3 -B "$ROOT_DIR/tools/sm8250/build_vendor_dlkm.py" "$@"
+}
+
+cmd_pack_ak3() {
+  python3 -B "$ROOT_DIR/tools/sm8250/pack_anykernel3.py" "$@"
+}
+
 cmd_package_dlkm() {
   python3 -B "$ROOT_DIR/tools/sm8250/build_dlkm_pkg.py" --target "$OPLUS_TARGET" "$@"
 }
@@ -278,6 +289,8 @@ case "${1:-help}" in
   image) shift; cmd_image "$@" ;;
   modules) shift; cmd_modules "$@" ;;
   pack-boot) shift; cmd_pack_boot "$@" ;;
+  build-vendor-dlkm) shift; cmd_build_vendor_dlkm "$@" ;;
+  pack-ak3) shift; cmd_pack_ak3 "$@" ;;
   package-dlkm) shift; cmd_package_dlkm "$@" ;;
   help|-h|--help) usage ;;
   *) echo "error: unknown command: $1" >&2; usage >&2; exit 2 ;;
