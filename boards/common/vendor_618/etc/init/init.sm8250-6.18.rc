@@ -6,15 +6,28 @@
 #   1. /vendor/bin/vendor_modprobe_618.sh checks /proc/version for 'Linux version 6.18.*'.
 #   2. Property triggers check ro.boot.sm8250_kernel=6.18 (bootloader_prop, readable
 #      by vendor_init per plat_property_contexts:1087 & plat_sepolicy.cil:25141),
-#      provided by 6.18 boot cmdline 'androidboot.sm8250_kernel=6.18'.
+#      embedded natively in 6.18 kernel CONFIG_CMDLINE 'androidboot.sm8250_kernel=6.18'.
 #   3. Goodix unlocked calibration is handled natively via kernel CONFIG_CMDLINE
 #      / boot cmdline 'androidboot.vbmeta.device_state=unlocked' (any optional
 #      userspace BL-state spoofing should run after boot_completed=1).
+#   4. Module list is driven dynamically from /vendor/lib/modules/6.18/modules.load
+#      (symlinked to /vendor_dlkm/lib/modules/6.18 on vendor_dlkm-layout ROMs) so
+#      AnyKernel3 updates can add or reorder 6.18 DLKMs without modifying /vendor.
 
-service sm8250_618_modules /vendor/bin/vendor_modprobe_618.sh -a -d /vendor/lib/modules/6.18 msm-vidc camera oplus_bsp_task_cpustats
+service sm8250_618_midas /vendor/bin/vendor_modprobe_618.sh --if-present /vendor/lib/modules/6.18 oplus_bsp_midas
     disabled
     oneshot
     seclabel u:r:vendor_modprobe:s0
+
+service sm8250_618_modules /vendor/bin/vendor_modprobe_618.sh --from-load /vendor/lib/modules/6.18 msm-vidc camera oplus_bsp_task_cpustats
+    disabled
+    oneshot
+    seclabel u:r:vendor_modprobe:s0
+
+on post-fs
+    # When oplus_bsp_midas.ko is present in /vendor/lib/modules/6.18, publish its
+    # device nodes during post-fs before ODM assigns ownership on post-fs-data.
+    exec_start sm8250_618_midas
 
 on post-fs-data
     # Load 6.18 DLKMs before 'on boot' / class_start hal so camera & video HALs
