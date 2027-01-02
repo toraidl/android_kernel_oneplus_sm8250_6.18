@@ -4,10 +4,13 @@
 CONFIG_LOCALVERSION="-android17-0-sm8250"
 # CONFIG_LOCALVERSION_AUTO is not set
 
-# Inject androidboot.vbmeta.device_state=unlocked by default (with CMDLINE_EXTEND=y,
-# bootloader bootargs follow and override if explicitly supplied) so Goodix optical
-# fingerprint calibration succeeds natively without ROM/KSU resetprop.
-CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected bootconfig androidboot.vbmeta.device_state=unlocked"
+# Embed SM8250 6.18 boot parameters directly in CONFIG_CMDLINE (with
+# CONFIG_CMDLINE_EXTEND=y) so bootconfig-free Boot v2 images (AnyKernel3,
+# KonaBess, root managers) boot cleanly without a #BOOTCONFIG ramdisk trailer.
+# Keeping androidboot.sm8250_kernel=6.18 in CONFIG_CMDLINE (instead of boot.img
+# header cmdline) ensures init.sm8250-6.18.rc triggers only on 6.18 Images and
+# never leaks into 5.15 when switching kernels via AnyKernel3.
+CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off kvm-arm.mode=protected androidboot.vbmeta.device_state=unlocked androidboot.sm8250_kernel=6.18 firmware_class.path=/vendor/firmware,/vendor/firmware_mnt/image,/odm/firmware log_buf_len=4M audit=0 swiotlb=2048 loop.max_part=7 cgroup.memory=nokmem,nosocket reboot=panic_warm buildvariant=user printk.devkmsg=on panic=5"
 CONFIG_CMDLINE_EXTEND=y
 
 
